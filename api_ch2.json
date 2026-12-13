@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width,initial-scale=1.0,minimum-scale=1.0,maximum-scale=1.0,user-scalable=no">
+    <title>시리즈 :: 서비스에 접속할 수 없습니다.</title>
+    <link rel="stylesheet" type="text/css" href="/css/w.css">
+</head>
+<body class="type_error_series_on">
+<div class="error_wrap">
+    <h1 class="u_hc">NAVER</h1>
+    <div class="section_content">
+        <h2 class="area_title_logo"><a href="https://m.series.naver.com" class="this_link"><span class="this_link_inner"><span class="u_hc">SERIES</span></span></a></h2>
+        <h3 class="area_subtitle">다시 한번 확인해 주세요!</h3>
+        <p class="area_description">지금 입력하신 주소의 페이지는 <br>사라졌거나 다른 페이지로 변경되었습니다. <br>주소를 다시 확인해주세요.</p>
+        <div class="area_link_box">
+            <div class="area_inner">
+                <a href="javascript:history.back()">이전 페이지</a>
+                <a href="/">시리즈 홈</a>
+            </div>
+        </div>
+    </div>
+    <div class="section_footer">
+        <div class="area_link_box">
+            <a href="https://www.webtoonscorp.com" class="this_link_webtoon">©NAVER WEBTOON Limited</a>
+        </div>
+    </div>
+</div>
+</body>
+</html>
