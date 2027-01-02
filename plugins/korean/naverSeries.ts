@@ -40,7 +40,7 @@ class NaverSeriesPlugin implements Plugin.PluginBase {
   name = 'Naver Series';
   icon = 'src/kr/naverSeries/icon.png';
   site = SITE;
-  version = '1.5.0';
+  version = '1.6.0';
 
   parseList(html: string): Plugin.NovelItem[] {
     const $ = loadCheerio(html);
@@ -64,10 +64,34 @@ class NaverSeriesPlugin implements Plugin.PluginBase {
     return [...found.values()].filter(item => item.name);
   }
 
-  async popularNovels(pageNo: number): Promise<Plugin.NovelItem[]> {
+  async popularNovels(
+    pageNo: number,
+    options?: Plugin.PopularNovelsOptions,
+  ): Promise<Plugin.NovelItem[]> {
+    // "Latest" in LNReader shows Naver's hourly free list.
+    const urls = options?.showLatestNovels
+      ? [
+          `${SITE}/novel/specialFreeList.series?specialFreeTypeCode=HOURLYFREE&page=${pageNo}`,
+        ]
+      : [
+          `${SITE}/novel/categoryProductList.series?categoryTypeCode=all&page=${pageNo}`,
+          `${SITE}/novel/top100List.series?page=${pageNo}`,
+        ];
+
+    const problems: string[] = [];
+    for (const url of urls) {
+      try {
+        const html = await getText(url, DESKTOP_HEADERS);
+        const novels = this.parseList(html);
+        if (novels.length) return novels;
+        const title = loadCheerio(html)('title').text().trim();
+        problems.push(`no novels on page "${title}" (${html.length} chars)`);
+      } catch (error) {
+        problems.push(String(error));
+      }
+    }
     if (pageNo > 1) return [];
-    const url = `${MOBILE_SITE}/novel/recommendList.series?bannerChanged=false`;
-    return this.parseList(await getText(url, MOBILE_HEADERS));
+    throw new Error(`Naver list failed: ${problems.join('; ')}`);
   }
 
   async searchNovels(
@@ -104,7 +128,12 @@ class NaverSeriesPlugin implements Plugin.PluginBase {
         `${SITE}/novel/volumeList.series?productNo=${productNo}&sortOrder=ASC&page=${page}`,
         DESKTOP_HEADERS,
       );
-      const volumes: NaverVolume[] = JSON.parse(json).resultData ?? [];
+      let volumes: NaverVolume[];
+      try {
+        volumes = JSON.parse(json)?.resultData ?? [];
+      } catch {
+        throw new Error('Naver sent a web page instead of the chapter list.');
+      }
       const before = chapters.length;
       for (const volume of volumes) {
         const contentId = volume.upperOriginalProductId;
