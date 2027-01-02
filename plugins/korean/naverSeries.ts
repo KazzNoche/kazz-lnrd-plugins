@@ -40,20 +40,22 @@ class NaverSeriesPlugin implements Plugin.PluginBase {
   name = 'Naver Series';
   icon = 'src/kr/naverSeries/icon.png';
   site = SITE;
-  version = '1.6.0';
+  version = '1.7.0';
 
   parseList(html: string): Plugin.NovelItem[] {
     const $ = loadCheerio(html);
     const found = new Map<string, Plugin.NovelItem>();
     $('a[href*="detail.series"]').each((_, el) => {
-      const id = $(el)
+      const match = $(el)
         .attr('href')
-        ?.match(/[?&]productNo=(\d+)/)?.[1];
-      if (!id) return;
+        ?.match(/[?&](productNo|originalProductId)=(\d+)/);
+      if (!match) return;
+      const [, key, value] = match;
+      const id = `${key}=${value}`;
       const img = $(el).find('img').first();
       const item = found.get(id) ?? {
         name: '',
-        path: `/novel/detail.series?productNo=${id}`,
+        path: `/novel/detail.series?${id}`,
       };
       item.name ||= (img.attr('alt') || $(el).attr('title') || $(el).text())
         .replace(/\s+/g, ' ')
@@ -85,7 +87,12 @@ class NaverSeriesPlugin implements Plugin.PluginBase {
         const novels = this.parseList(html);
         if (novels.length) return novels;
         const title = loadCheerio(html)('title').text().trim();
-        problems.push(`no novels on page "${title}" (${html.length} chars)`);
+        const at = html.search(/detail\.series|productNo|originalProductId/);
+        const sample =
+          at < 0
+            ? 'no novel links at all'
+            : html.slice(Math.max(0, at - 80), at + 120).replace(/\s+/g, ' ');
+        problems.push(`no novels on "${title}": ${sample}`);
       } catch (error) {
         problems.push(String(error));
       }
@@ -103,12 +110,13 @@ class NaverSeriesPlugin implements Plugin.PluginBase {
   }
 
   async parseNovel(novelPath: string): Promise<Plugin.SourceNovel> {
-    const productNo = novelPath.match(/productNo=(\d+)/)?.[1];
-    if (!productNo) throw new Error(`No productNo in ${novelPath}`);
+    const html = await getText(`${SITE}${novelPath}`, DESKTOP_HEADERS);
+    const productNo = (novelPath.match(/productNo=(\d+)/) ??
+      html.match(/data-url="[^"]*productNo=(\d+)/) ??
+      html.match(/productNo=(\d+)/))?.[1];
+    if (!productNo) throw new Error(`No productNo for ${novelPath}`);
 
-    const $ = loadCheerio(
-      await getText(`${SITE}${novelPath}`, DESKTOP_HEADERS),
-    );
+    const $ = loadCheerio(html);
     const meta = (property: string) =>
       $(`meta[property="og:${property}"]`).attr('content')?.trim();
     const info = (label: string) =>
